@@ -2,10 +2,8 @@
 
 import React, { useState, useEffect, use } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 export default function UserProfilePage({ params }: { params: Promise<{ username: string }> }) {
-  const router = useRouter();
   const resolvedParams = use(params);
   const rawUsername = resolvedParams.username;
   const username = String(rawUsername || '').trim().toLowerCase().replace(/^@+/, '');
@@ -55,8 +53,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
         setCircleCount((fetchedUser.connections || []).length);
         setSpCount((fetchedUser.savedPlaces || []).length);
 
-        // Check connection state for current logged in user
-        const raw = localStorage.getItem('placebook_user');
+        const raw = localStorage.getItem('placebook_user') || localStorage.getItem('gamify_user') || localStorage.getItem('skilledinn_user');
         if (raw) {
           try {
             const parsed = JSON.parse(raw);
@@ -82,7 +79,6 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
     const nextAction = isConnected ? 'disconnect' : 'connect';
     const nextConnected = !isConnected;
 
-    // Optimistic UI update
     setIsConnected(nextConnected);
     setCircleCount((prev) => Math.max(0, nextConnected ? prev + 1 : prev - 1));
 
@@ -107,7 +103,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
 
   const handleLogout = () => {
     localStorage.removeItem('placebook_user');
-    router.push('/placebook');
+    window.location.href = '/placebook';
   };
 
   const handleDeleteAccount = async () => {
@@ -118,7 +114,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
       });
       if (res.ok) {
         localStorage.removeItem('placebook_user');
-        router.push('/placebook');
+        window.location.href = '/placebook';
       } else {
         alert('Failed to delete account.');
         setIsDeleting(false);
@@ -143,7 +139,10 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
       if (res.ok) {
         setUser((prev: any) => ({ ...prev, image: newUrl }));
         if (session) {
-          localStorage.setItem('placebook_user', JSON.stringify({ ...session, image: newUrl }));
+          const updated = { ...session, image: newUrl };
+          localStorage.setItem('placebook_user', JSON.stringify(updated));
+          localStorage.setItem('gamify_user', JSON.stringify(updated));
+          localStorage.setItem('skilledinn_user', JSON.stringify(updated));
         }
       }
     } catch {}
@@ -153,18 +152,18 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#080810] text-white flex items-center justify-center">
-        <div className="text-[#8888aa] text-sm animate-pulse">Loading @{username}'s profile...</div>
+      <div className="min-h-screen bg-[#000000] text-white flex items-center justify-center">
+        <div className="text-white/60 text-sm animate-pulse">Loading @{username}'s profile...</div>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#080810] text-white flex flex-col items-center justify-center p-6 text-center">
+      <div className="min-h-screen bg-[#000000] text-white flex flex-col items-center justify-center p-6 text-center">
         <h2 className="text-xl font-bold mb-2">User not found</h2>
-        <p className="text-sm text-[#8888aa] mb-6">@{username} does not exist on PlaceBook.</p>
-        <Link href="/placebook" className="px-6 py-2.5 rounded-full bg-[#6c63ff] text-white font-bold text-sm">
+        <p className="text-sm text-white/60 mb-6">@{username} does not exist.</p>
+        <Link href="/placebook" className="px-6 py-2.5 rounded-full bg-white text-black font-bold text-sm">
           Back to PlaceBook
         </Link>
       </div>
@@ -172,17 +171,19 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
   }
 
   return (
-    <div className="min-h-screen bg-[#080810] text-[#f0f0ff] font-sans pb-20 relative">
+    <div className="min-h-screen bg-[#000000] text-[#ffffff] font-sans pb-20 relative">
       
-      {/* Top Bar */}
-      <nav className="sticky top-0 z-50 bg-[#08080f]/90 backdrop-blur-xl border-b border-white/10 px-6 py-3.5 flex items-center gap-4">
-        <Link href="/placebook" className="p-2 rounded-xl bg-white/5 border border-white/10 text-white text-sm hover:bg-white/10 transition-all">
+      {/* Top Bar — Pure Black & White */}
+      <nav className="sticky top-0 z-50 bg-[#000000]/95 backdrop-blur-xl border-b border-white/20 px-6 py-3.5 flex items-center gap-4">
+        <Link href="/placebook" className="p-2 rounded-xl bg-white/10 border border-white/20 text-white text-sm hover:bg-white/20 transition-all">
           ←
         </Link>
         <div className="font-bold text-base flex-1">@{user.username}</div>
+        
+        {/* Three dots button */}
         <button
           onClick={() => setShowSettingsModal(true)}
-          className="text-xl text-[#8888aa] hover:text-white px-2 cursor-pointer"
+          className="text-xl text-white/70 hover:text-white px-2 cursor-pointer"
         >
           ⋯
         </button>
@@ -200,8 +201,8 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
             className={`relative shrink-0 ${isOwnProfile ? 'cursor-pointer group' : ''}`}
             title={isOwnProfile ? 'Click to change profile photo' : ''}
           >
-            <div className="w-28 h-28 md:w-36 md:h-36 rounded-full bg-white/10 border-2 border-white/20 p-1 shadow-2xl overflow-hidden">
-              <div className="w-full h-full rounded-full bg-[#080810] flex items-center justify-center text-4xl overflow-hidden font-extrabold text-white">
+            <div className="w-28 h-28 md:w-36 md:h-36 rounded-full bg-white/10 border-2 border-white/30 p-1 shadow-2xl overflow-hidden">
+              <div className="w-full h-full rounded-full bg-[#000000] flex items-center justify-center text-4xl overflow-hidden font-extrabold text-white">
                 {user.image ? (
                   <img src={user.image} alt={user.name} className="w-full h-full object-cover" />
                 ) : (
@@ -210,7 +211,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
               </div>
             </div>
             {isOwnProfile && (
-              <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-xs font-bold text-white transition-opacity">
+              <div className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-xs font-bold text-white transition-opacity">
                 Change Photo
               </div>
             )}
@@ -221,12 +222,12 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
             
             {/* Username + Action Buttons */}
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
-              <h1 className="text-xl font-bold">@{user.username}</h1>
+              <h1 className="text-xl font-bold text-white">@{user.username}</h1>
 
-              {/* Three dots icon */}
+              {/* Three dots icon beside username */}
               <button
                 onClick={() => setShowSettingsModal(true)}
-                className="p-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs hover:bg-white/10 cursor-pointer"
+                className="p-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs hover:bg-white/20 cursor-pointer"
               >
                 ⋯
               </button>
@@ -236,13 +237,13 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
                 <div className="flex gap-2 w-full md:w-auto mt-2 md:mt-0">
                   <Link
                     href="/profile/edit"
-                    className="flex-1 md:flex-none px-6 py-2 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-xs hover:bg-white/20 transition-all text-center"
+                    className="flex-1 md:flex-none px-6 py-2 rounded-xl bg-white text-black font-extrabold text-xs hover:bg-white/90 transition-all text-center"
                   >
                     Edit profile
                   </Link>
                   <button
                     onClick={() => alert('Archive is empty.')}
-                    className="flex-1 md:flex-none px-6 py-2 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-xs hover:bg-white/20 transition-all"
+                    className="flex-1 md:flex-none px-6 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs hover:bg-white/20 transition-all"
                   >
                     View archive
                   </button>
@@ -253,46 +254,46 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
                     onClick={handleConnectToggle}
                     className={`px-6 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       isConnected
-                        ? 'bg-white/10 border border-white/20 text-[#00d4aa]'
-                        : 'bg-gradient-to-r from-[#6c63ff] to-[#5a52e0] text-white hover:opacity-90'
+                        ? 'bg-white/10 border border-white/30 text-white'
+                        : 'bg-white text-black hover:bg-white/90'
                     }`}
                   >
                     {isConnected ? 'Connected' : 'Connect'}
                   </button>
-                  <button className="px-5 py-2 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-xs hover:bg-white/10 transition-all">
+                  <button className="px-5 py-2 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs hover:bg-white/20 transition-all">
                     Message
                   </button>
                 </div>
               )}
             </div>
 
-            {/* Stats Row: Posts | Circle (connections count) | SP (saved places count) */}
+            {/* Stats Row: Posts | Circle | SP */}
             <div className="flex justify-center md:justify-start gap-8 py-2">
               <div className="text-center md:text-left">
-                <span className="block text-xl font-extrabold">{user.postCount || 0}</span>
-                <span className="text-xs text-[#8888aa] font-medium">Posts</span>
+                <span className="block text-xl font-extrabold text-white">{user.postCount || 0}</span>
+                <span className="text-xs text-white/60 font-medium">Posts</span>
               </div>
               <div className="text-center md:text-left">
-                <span className="block text-xl font-extrabold">{circleCount}</span>
-                <span className="text-xs text-[#8888aa] font-medium">Circle</span>
+                <span className="block text-xl font-extrabold text-white">{circleCount}</span>
+                <span className="text-xs text-white/60 font-medium">Circle</span>
               </div>
               <div className="text-center md:text-left">
-                <span className="block text-xl font-extrabold">{spCount}</span>
-                <span className="text-xs text-[#8888aa] font-medium">SP</span>
+                <span className="block text-xl font-extrabold text-white">{spCount}</span>
+                <span className="text-xs text-white/60 font-medium">SP</span>
               </div>
             </div>
 
             {/* Bio Block */}
             <div className="space-y-1 text-sm leading-relaxed">
-              <div className="font-bold text-base">{user.name}</div>
-              {user.bio && <p className="text-[#a0a0c0]">{user.bio}</p>}
-              <div className="flex flex-wrap justify-center md:justify-start gap-3 text-xs text-[#8888aa] pt-1">
+              <div className="font-bold text-base text-white">{user.name}</div>
+              {user.bio && <p className="text-white/80">{user.bio}</p>}
+              <div className="flex flex-wrap justify-center md:justify-start gap-3 text-xs text-white/60 pt-1">
                 {user.occupation && <span>{user.occupation}</span>}
                 {user.college && <span>{user.college}</span>}
                 {user.location && <span>{user.location}</span>}
                 {user.website && (
                   <span>
-                    <a href={user.website.startsWith('http') ? user.website : `https://${user.website}`} target="_blank" className="text-[#6c63ff] underline">
+                    <a href={user.website.startsWith('http') ? user.website : `https://${user.website}`} target="_blank" className="text-white underline">
                       {user.website.replace(/^https?:\/\//, '')}
                     </a>
                   </span>
@@ -305,7 +306,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
         </div>
 
         {/* Tabs: Posts | Reviews | Saved | Tagged | Contributions */}
-        <div className="sticky top-[57px] z-40 bg-[#080810] border-b border-white/10 flex">
+        <div className="sticky top-[57px] z-40 bg-[#000000] border-b border-white/20 flex">
           {[
             { id: 'posts', label: 'Posts' },
             { id: 'reviews', label: 'Reviews' },
@@ -318,8 +319,8 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
               onClick={() => setActiveTab(tab.id)}
               className={`flex-1 py-3.5 text-xs font-bold border-b-2 transition-all ${
                 activeTab === tab.id
-                  ? 'border-[#6c63ff] text-white'
-                  : 'border-transparent text-[#8888aa] hover:text-white'
+                  ? 'border-white text-white'
+                  : 'border-transparent text-white/50 hover:text-white'
               }`}
             >
               {tab.label}
@@ -329,7 +330,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
 
         {/* Tab Content */}
         <div className="pt-6">
-          <div className="text-center py-16 text-[#8888aa]">
+          <div className="text-center py-16 text-white/60">
             <h3 className="text-base font-bold text-white/80 capitalize">No {activeTab} yet</h3>
             <p className="text-xs mt-1">Posts and activity will appear here.</p>
           </div>
@@ -337,33 +338,31 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
 
       </div>
 
-      {/* ---------------------------------------------------- */}
       {/* Change Profile Photo Modal */}
-      {/* ---------------------------------------------------- */}
       {showPhotoModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#1a1a2e] border border-white/10 rounded-2xl overflow-hidden shadow-2xl text-center">
-            <div className="p-6 border-b border-white/10 font-bold text-base text-white">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-[#121212] border border-white/20 rounded-2xl overflow-hidden shadow-2xl text-center">
+            <div className="p-6 border-b border-white/20 font-bold text-base text-white">
               Change Profile Photo
             </div>
 
             {!showUrlPrompt ? (
-              <div className="divide-y divide-white/10">
+              <div className="divide-y divide-white/20">
                 <button
                   onClick={() => setShowUrlPrompt(true)}
-                  className="w-full py-4 text-xs font-bold text-[#6c63ff] hover:bg-white/5 transition-colors"
+                  className="w-full py-4 text-xs font-bold text-white hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   Upload Photo
                 </button>
                 <button
                   onClick={() => handleSavePhoto('')}
-                  className="w-full py-4 text-xs font-bold text-[#ff6b6b] hover:bg-white/5 transition-colors"
+                  className="w-full py-4 text-xs font-bold text-red-400 hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   Remove Current Photo
                 </button>
                 <button
                   onClick={() => setShowPhotoModal(false)}
-                  className="w-full py-4 text-xs font-bold text-white/70 hover:bg-white/5 transition-colors"
+                  className="w-full py-4 text-xs font-bold text-white/60 hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -375,18 +374,18 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
                   placeholder="Paste image URL..."
                   value={photoUrlInput}
                   onChange={(e) => setPhotoUrlInput(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#6c63ff]"
+                  className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-white"
                 />
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleSavePhoto(photoUrlInput)}
-                    className="flex-1 py-2.5 rounded-xl bg-[#6c63ff] text-white text-xs font-bold"
+                    className="flex-1 py-2.5 rounded-xl bg-white text-black text-xs font-bold cursor-pointer"
                   >
                     Save
                   </button>
                   <button
                     onClick={() => setShowUrlPrompt(false)}
-                    className="flex-1 py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold"
+                    className="flex-1 py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold cursor-pointer"
                   >
                     Back
                   </button>
@@ -397,39 +396,61 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
         </div>
       )}
 
-      {/* ---------------------------------------------------- */}
-      {/* Account Options Modal */}
-      {/* ---------------------------------------------------- */}
+      {/* Account Options Modal (Three Dots Menu) */}
       {showSettingsModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#1a1a2e] border border-white/10 rounded-2xl overflow-hidden shadow-2xl text-center">
-            <div className="p-6 border-b border-white/10 font-bold text-base text-white">
-              Account Options
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-[#121212] border border-white/20 rounded-2xl overflow-hidden shadow-2xl text-center">
+            <div className="p-6 border-b border-white/20 font-bold text-base text-white">
+              Options
             </div>
 
-            <div className="divide-y divide-white/10">
-              <button
-                onClick={handleLogout}
-                className="w-full py-4 text-xs font-bold text-[#ff6b6b] hover:bg-white/5 transition-colors"
-              >
-                Log Out
-              </button>
-
-              {isOwnProfile && (
-                <button
-                  onClick={() => {
-                    setShowSettingsModal(false);
-                    setShowDeleteConfirm(true);
-                  }}
-                  className="w-full py-4 text-xs font-bold text-red-500 hover:bg-white/5 transition-colors"
-                >
-                  Delete my account
-                </button>
+            <div className="divide-y divide-white/20">
+              {/* STRICT RULE: Log Out and Delete Account ONLY shown if on OWN profile! */}
+              {isOwnProfile ? (
+                <>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full py-4 text-xs font-bold text-red-400 hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    Log Out
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowSettingsModal(false);
+                      setShowDeleteConfirm(true);
+                    }}
+                    className="w-full py-4 text-xs font-bold text-red-500 hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    Delete my account
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => {
+                      alert(`Report submitted for @${username}`);
+                      setShowSettingsModal(false);
+                    }}
+                    className="w-full py-4 text-xs font-bold text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    Report User
+                  </button>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(window.location.href);
+                      alert('Profile URL copied to clipboard!');
+                      setShowSettingsModal(false);
+                    }}
+                    className="w-full py-4 text-xs font-bold text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    Share Profile URL
+                  </button>
+                </>
               )}
 
               <button
                 onClick={() => setShowSettingsModal(false)}
-                className="w-full py-4 text-xs font-bold text-white/70 hover:bg-white/5 transition-colors"
+                className="w-full py-4 text-xs font-bold text-white/60 hover:bg-white/10 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -438,14 +459,12 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
         </div>
       )}
 
-      {/* ---------------------------------------------------- */}
       {/* Account Deletion Confirmation Modal */}
-      {/* ---------------------------------------------------- */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#1a1a2e] border border-red-500/30 rounded-2xl p-6 shadow-2xl text-center space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-[#121212] border border-red-500/40 rounded-2xl p-6 shadow-2xl text-center space-y-4">
             <div className="text-xl font-extrabold text-red-500">Delete Account?</div>
-            <p className="text-xs text-[#a0a0c0] leading-relaxed">
+            <p className="text-xs text-white/70 leading-relaxed">
               Are you sure you want to permanently delete your account (@{username})? All your profile information and activity will be permanently erased.
             </p>
 
@@ -460,7 +479,7 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={isDeleting}
-                className="w-full py-3 rounded-xl bg-[#121222] border border-white/10 text-white font-bold text-xs hover:bg-white/10 transition-all cursor-pointer"
+                className="w-full py-3 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs hover:bg-white/20 transition-all cursor-pointer"
               >
                 Cancel
               </button>
@@ -469,33 +488,31 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
         </div>
       )}
 
-      {/* ---------------------------------------------------- */}
-      {/* Auth Prompt Modal (For Visitor Connect Click) */}
-      {/* ---------------------------------------------------- */}
+      {/* Auth Prompt Modal */}
       {showAuthModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#1a1a2e] border border-white/10 rounded-2xl p-6 shadow-2xl text-center space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-[#121212] border border-white/20 rounded-2xl p-6 shadow-2xl text-center space-y-4">
             <div className="text-xl font-bold text-white">Log in to connect</div>
-            <p className="text-xs text-[#8888aa]">
+            <p className="text-xs text-white/60">
               Join PlaceBook to connect with members and build your network.
             </p>
 
             <div className="pt-2 flex flex-col gap-2.5">
               <Link
                 href="/login"
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#6c63ff] to-[#5a52e0] text-white font-extrabold text-xs hover:shadow-lg"
+                className="w-full py-3 rounded-xl bg-white text-black font-extrabold text-xs hover:bg-white/90"
               >
                 Log In
               </Link>
               <Link
                 href="/signup"
-                className="w-full py-3 rounded-xl bg-[#121222] border border-white/10 text-white font-bold text-xs hover:bg-white/10"
+                className="w-full py-3 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs hover:bg-white/20"
               >
                 Create Account
               </Link>
               <button
                 onClick={() => setShowAuthModal(false)}
-                className="text-xs text-[#8888aa] hover:text-white pt-1"
+                className="text-xs text-white/60 hover:text-white pt-1 cursor-pointer"
               >
                 Cancel
               </button>

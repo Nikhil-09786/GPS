@@ -73,3 +73,24 @@ export async function GET(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ username: string }> }
+) {
+  try {
+    await connectDB();
+    const { username: rawUsername } = await params;
+    const username = String(rawUsername || "").trim().toLowerCase().replace(/^@+/, "");
+
+    const deleted = await Establishment.findOneAndDelete({ username });
+
+    if (!deleted) {
+      return NextResponse.json({ error: "Establishment not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ message: "Establishment account deleted successfully" });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message || "Failed to delete account" }, { status: 500 });
+  }
+}

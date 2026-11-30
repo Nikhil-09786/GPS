@@ -1,14 +1,8 @@
 import mongoose from "mongoose";
-import dns from "node:dns";
 
-try {
-  dns.setDefaultResultOrder("ipv4first");
-  dns.setServers(["8.8.8.8", "1.1.1.1"]);
-} catch {}
+const DIRECT_SHARD_URI = "mongodb://nikhilyadavug23_db_user:qG7srxXnllYNMero@ac-sb8kyk8-shard-00-00.4bkn1qr.mongodb.net:27017,ac-sb8kyk8-shard-00-01.4bkn1qr.mongodb.net:27017,ac-sb8kyk8-shard-00-02.4bkn1qr.mongodb.net:27017/databaseroom?ssl=true&replicaSet=atlas-q6c42h-shard-0&authSource=admin&retryWrites=true&w=majority";
 
-const DEFAULT_URI = "mongodb+srv://nikhilyadavug23_db_user:qG7srxXnllYNMero@databaseroom.4bkn1qr.mongodb.net/databaseroom?retryWrites=true&w=majority";
-
-const DATABASE_URL = process.env.DATABASE_CONNECTION_STRING || DEFAULT_URI;
+const DATABASE_URL = process.env.DATABASE_CONNECTION_STRING || DIRECT_SHARD_URI;
 
 let cached = (global as any).mongoose;
 
@@ -25,8 +19,8 @@ const connectDB = async () => {
     cached.promise = mongoose
       .connect(DATABASE_URL, {
         bufferCommands: false,
-        serverSelectionTimeoutMS: 15000,
-        family: 4
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 5000
       })
       .then((mongooseInstance) => mongooseInstance);
   }

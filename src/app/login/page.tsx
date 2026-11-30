@@ -36,7 +36,8 @@ export default function LoginPage() {
         username: data.username,
         name: data.user?.name || data.establishment?.establishmentName || data.username,
         image: data.user?.image || data.establishment?.image || '',
-        bio: data.user?.bio || data.establishment?.description || ''
+        bio: data.user?.bio || data.establishment?.description || '',
+        module: 'placebook'
       };
       localStorage.setItem('placebook_user', JSON.stringify(sessionData));
 
@@ -48,50 +49,50 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080810] text-[#f0f0ff] flex flex-col items-center justify-center p-6 font-sans">
+    <div className="min-h-screen bg-[#000000] text-[#ffffff] flex flex-col items-center justify-center p-6 font-sans">
       <div className="w-full max-w-md">
         
+        {/* Top Header Logo */}
         <div className="text-center mb-6">
           <Link href="/placebook" className="inline-block">
-            <div className="text-2xl font-black bg-gradient-to-r from-[#6c63ff] to-[#00d4aa] bg-clip-text text-transparent">
-              PlaceBook
+            <div className="text-3xl font-black text-white tracking-tight">
+              GPS · PlaceBook 📍
             </div>
           </Link>
+          <p className="text-xs text-white/60 mt-1">Log in to view places, saved spots &amp; community reviews</p>
         </div>
 
-        <div className="bg-[#121222]/90 border border-white/10 rounded-3xl p-8 backdrop-blur-2xl shadow-2xl">
-          <h1 className="text-2xl font-bold text-center mb-2">Welcome Back</h1>
-          <p className="text-[#8888aa] text-xs text-center mb-6">
-            Log in to your account using your username or email
-          </p>
+        {/* Login Form Box — Monochromatic Theme */}
+        <div className="bg-[#121212] border border-white/20 rounded-3xl p-8 backdrop-blur-2xl shadow-2xl space-y-4">
+          <h1 className="text-2xl font-black text-white text-center">Welcome Back</h1>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#8888aa] mb-1">Username or Email</label>
+              <label className="block text-xs font-bold text-white mb-1">Username or Email</label>
               <input
                 type="text"
                 required
                 placeholder="Username or email address"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-[#6c63ff] focus:ring-2 focus:ring-[#6c63ff]/20 transition-all"
+                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-white transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8888aa] mb-1">Password</label>
+              <label className="block text-xs font-bold text-white mb-1">Password</label>
               <input
                 type="password"
                 required
-                placeholder="Enter password"
+                placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-[#6c63ff] focus:ring-2 focus:ring-[#6c63ff]/20 transition-all"
+                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-white transition-all"
               />
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-[#ff6b6b]/10 border border-[#ff6b6b]/30 text-[#ff6b6b] text-xs text-center">
+              <div className="p-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-400 text-xs text-center">
                 {error}
               </div>
             )}
@@ -99,15 +100,15 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#6c63ff] to-[#5a52e0] text-white font-extrabold text-sm hover:shadow-lg hover:shadow-[#6c63ff]/30 transition-all disabled:opacity-50 mt-2"
+              className="w-full py-3.5 rounded-xl bg-white text-black font-black text-base hover:bg-white/90 transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-white/10"
             >
-              {loading ? 'Logging in...' : 'Log In'}
+              {loading ? 'Logging in...' : 'Log In to PlaceBook 📍'}
             </button>
           </form>
 
-          <div className="text-center mt-6 pt-6 border-t border-white/10 text-xs text-[#8888aa]">
-            Don't have an account?{' '}
-            <Link href="/signup" className="text-[#6c63ff] font-bold hover:underline">
+          <div className="text-center pt-4 border-t border-white/20 text-xs text-white/60">
+            Don't have a PlaceBook account?{' '}
+            <Link href="/signup" className="text-white font-bold hover:underline">
               Create Account
             </Link>
           </div>

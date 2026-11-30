@@ -96,10 +96,20 @@ export default function EstablishmentSignupPage() {
         return;
       }
 
-      setSuccess('🎉 Place profile created successfully! Redirecting...');
+      // Save logged in establishment session
+      const sessionData = {
+        accountType: 'establishment',
+        username: data.establishment.username,
+        name: data.establishment.establishmentName,
+        image: data.establishment.image || '',
+        bio: data.establishment.description || ''
+      };
+      localStorage.setItem('placebook_user', JSON.stringify(sessionData));
+
+      setSuccess('🎉 Place profile created successfully! Entering PlaceBook...');
       setTimeout(() => {
-        router.push(`/place/${data.establishment.username}`);
-      }, 1200);
+        router.push('/placebook');
+      }, 1000);
     } catch (err: any) {
       setError('Network error. Make sure server is running.');
       setLoading(false);

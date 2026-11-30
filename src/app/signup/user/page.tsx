@@ -84,10 +84,20 @@ export default function UserSignupPage() {
         return;
       }
 
-      setSuccess('🎉 Account created successfully! Redirecting to your profile...');
+      // Save logged in user session
+      const sessionData = {
+        accountType: 'user',
+        username: data.user.username,
+        name: data.user.name,
+        image: data.user.image || '',
+        bio: data.user.bio || ''
+      };
+      localStorage.setItem('placebook_user', JSON.stringify(sessionData));
+
+      setSuccess('🎉 Account created successfully! Entering PlaceBook...');
       setTimeout(() => {
-        router.push(`/profile/${data.user.username}`);
-      }, 1200);
+        router.push('/placebook');
+      }, 1000);
     } catch (err: any) {
       setError('Network error. Make sure server is running.');
       setLoading(false);

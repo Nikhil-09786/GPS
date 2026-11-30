@@ -10,6 +10,7 @@ export async function POST(req: Request) {
     const username = String(body.username || "").trim().toLowerCase().replace(/^@+/, "");
     const email = String(body.email || "").trim().toLowerCase();
     const name = String(body.name || "").trim();
+    const registeredModule = body.registeredModule || "placebook";
 
     if (!name || name.length < 2) {
       return NextResponse.json({ error: "Name must be at least 2 characters" }, { status: 400 });
@@ -48,6 +49,7 @@ export async function POST(req: Request) {
       username,
       email,
       password: body.password,
+      registeredModule,
       bio: body.bio || "",
       occupation: body.occupation || "",
       college: body.college || "",
@@ -72,17 +74,20 @@ export async function GET(req: Request) {
     await connectDB();
     const { searchParams } = new URL(req.url);
     const q = searchParams.get("q") || "";
+    const moduleName = searchParams.get("module") || "placebook";
 
-    const query = q
-      ? {
-          $or: [
-            { name: { $regex: q, $options: "i" } },
-            { username: { $regex: q, $options: "i" } },
-            { occupation: { $regex: q, $options: "i" } },
-            { college: { $regex: q, $options: "i" } }
-          ]
-        }
-      : {};
+    const query: any = {
+      registeredModule: moduleName
+    };
+
+    if (q) {
+      query.$or = [
+        { name: { $regex: q, $options: "i" } },
+        { username: { $regex: q, $options: "i" } },
+        { occupation: { $regex: q, $options: "i" } },
+        { college: { $regex: q, $options: "i" } }
+      ];
+    }
 
     const users = await User.find(query).select("-password").limit(20).lean();
     return NextResponse.json({ users });

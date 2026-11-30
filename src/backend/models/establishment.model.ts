@@ -77,6 +77,13 @@ const establishmentSchema = new Schema(
       type: String,
       default: ""
     },
+
+    // Menu Picture Upload URL
+    menuImage: {
+      type: String,
+      default: ""
+    },
+
     verified: {
       type: Boolean,
       default: false
@@ -117,13 +124,11 @@ const establishmentSchema = new Schema(
   },
   {
     timestamps: true,
-    collection: "establishments"
+    collection: "establishments",
+    strict: false // Allow dynamic fields like menuImage
   }
 );
 
-// Prevent model overwrite in Next.js
-const Establishment =
-  mongoose.models.establishment ||
-  mongoose.model("establishment", establishmentSchema);
+const Establishment = mongoose.models.establishment || mongoose.model("establishment", establishmentSchema);
 
 export default Establishment;
