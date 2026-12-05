@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/backend/config/database";
 import Establishment from "@/backend/models/establishment.model";
+import { hashPassword } from "@/backend/config/password";
+import { createSessionCookie } from "@/backend/config/session";
 
 export async function POST(req: Request) {
   try {
@@ -51,11 +53,12 @@ export async function POST(req: Request) {
       ? body.tags
       : String(body.tags || "").split(",").map((s) => s.trim()).filter(Boolean);
 
+    const sessionCookie = createSessionCookie(username, "establishment");
     const establishment = await Establishment.create({
       establishmentName,
       username,
       email,
-      password: body.password,
+      password: await hashPassword(body.password),
       category: body.category,
       subcategory: body.subcategory || "",
       description: body.description || "Welcome to our place on PlaceBook!",
@@ -74,10 +77,12 @@ export async function POST(req: Request) {
     const doc = establishment.toObject();
     delete doc.password;
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       { message: "Establishment profile created", establishment: doc },
       { status: 201 }
     );
+    response.headers.set("Set-Cookie", sessionCookie);
+    return response;
   } catch (error: any) {
     console.error("Establishment registration error:", error);
     return NextResponse.json({ error: error.message || "Failed to create establishment" }, { status: 500 });

@@ -17,7 +17,6 @@ export default function PlaceBookFeedPage() {
       } catch {}
     }
 
-    fetch('/api/seed').catch(() => {});
     loadFeed();
   }, []);
 

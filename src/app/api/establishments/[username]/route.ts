@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/backend/config/database";
 import Establishment from "@/backend/models/establishment.model";
+import { clearSessionCookie, getSession } from "@/backend/config/session";
 
 function calculatePlaceScore(est: any) {
   const avgRating = Math.max(4.0, Math.min(9.9, est.avgRating || 4.0));
@@ -53,7 +54,7 @@ export async function GET(
     const { username: rawUsername } = await params;
     const username = String(rawUsername || "").trim().toLowerCase().replace(/^@+/, "");
 
-    const est = await Establishment.findOne({ username }).select("-password").lean();
+    const est = await Establishment.findOne({ username }).select("-password -email").lean();
 
     if (!est) {
       return NextResponse.json({ error: "Establishment not found" }, { status: 404 });
@@ -79,17 +80,25 @@ export async function DELETE(
   { params }: { params: Promise<{ username: string }> }
 ) {
   try {
-    await connectDB();
-    const { username: rawUsername } = await params;
-    const username = String(rawUsername || "").trim().toLowerCase().replace(/^@+/, "");
-
-    const deleted = await Establishment.findOneAndDelete({ username });
-
-    if (!deleted) {
-      return NextResponse.json({ error: "Establishment not found" }, { status: 404 });
+    const session = getSession(req);
+    if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    if (session.accountType !== "establishment") {
+      return NextResponse.json({ error: "An establishment account is required" }, { status: 403 });
     }
 
-    return NextResponse.json({ message: "Establishment account deleted successfully" });
+    const { username: rawUsername } = await params;
+    const username = String(rawUsername || "").trim().toLowerCase().replace(/^@+/, "");
+    if (session.username !== username) {
+      return NextResponse.json({ error: "You can only delete your own establishment account" }, { status: 403 });
+    }
+
+    await connectDB();
+    const deleted = await Establishment.findOneAndDelete({ username });
+    if (!deleted) return NextResponse.json({ error: "Establishment not found" }, { status: 404 });
+
+    const response = NextResponse.json({ message: "Establishment account deleted successfully" });
+    response.headers.set("Set-Cookie", clearSessionCookie());
+    return response;
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to delete account" }, { status: 500 });
   }

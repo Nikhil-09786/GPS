@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/backend/config/database";
 import Establishment from "@/backend/models/establishment.model";
 import User from "@/backend/models/user.model";
+import { getSession } from "@/backend/config/session";
 
 function computePlaceScore(est: any) {
   const avgRating = Math.max(4.0, Math.min(9.9, est.avgRating || 4.0));
@@ -31,12 +32,24 @@ export async function POST(
   { params }: { params: Promise<{ username: string }> }
 ) {
   try {
+    const session = getSession(req);
+    if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    if (session.accountType !== "user") {
+      return NextResponse.json({ error: "A user account is required" }, { status: 403 });
+    }
+
     await connectDB();
     const { username: rawUsername } = await params;
     const placeUsername = String(rawUsername || "").trim().toLowerCase().replace(/^@+/, "");
 
     const { userUsername, action } = await req.json().catch(() => ({}));
     const cleanUser = userUsername ? String(userUsername).trim().toLowerCase().replace(/^@+/, "") : "";
+    if (session.username !== cleanUser) {
+      return NextResponse.json({ error: "You can only save places for your own account" }, { status: 403 });
+    }
+    if (action && !["save", "unsave"].includes(action)) {
+      return NextResponse.json({ error: "Invalid save action" }, { status: 400 });
+    }
 
     const est = await Establishment.findOne({ username: placeUsername });
 

@@ -101,9 +101,13 @@ export default function UserProfilePage({ params }: { params: Promise<{ username
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('placebook_user');
-    window.location.href = '/placebook';
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    } finally {
+      localStorage.removeItem('placebook_user');
+      window.location.href = '/placebook';
+    }
   };
 
   const handleDeleteAccount = async () => {

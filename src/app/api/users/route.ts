@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/backend/config/database";
 import User from "@/backend/models/user.model";
+import { hashPassword } from "@/backend/config/password";
+import { createSessionCookie } from "@/backend/config/session";
 
 export async function POST(req: Request) {
   try {
@@ -44,11 +46,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Email is already registered" }, { status: 409 });
     }
 
+    const sessionCookie = createSessionCookie(username, "user");
     const user = await User.create({
       name,
       username,
       email,
-      password: body.password,
+      password: await hashPassword(body.password),
       registeredModule,
       bio: body.bio || "",
       occupation: body.occupation || "",
@@ -59,10 +62,12 @@ export async function POST(req: Request) {
       image: body.image || ""
     });
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       { message: "User profile created successfully", user: user.getPublicProfile() },
       { status: 201 }
     );
+    response.headers.set("Set-Cookie", sessionCookie);
+    return response;
   } catch (error: any) {
     console.error("User registration error:", error);
     return NextResponse.json({ error: error.message || "Failed to create user" }, { status: 500 });

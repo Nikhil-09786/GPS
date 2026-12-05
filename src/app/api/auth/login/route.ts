@@ -1,58 +1,50 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/backend/config/database";
+import { verifyPassword } from "@/backend/config/password";
+import { createSessionCookie } from "@/backend/config/session";
 import User from "@/backend/models/user.model";
 import Establishment from "@/backend/models/establishment.model";
 
 export async function POST(req: Request) {
   try {
-    await connectDB();
     const { identifier, password } = await req.json();
 
-    if (!identifier || !password) {
+    if (typeof identifier !== "string" || typeof password !== "string" || !identifier || !password) {
       return NextResponse.json({ error: "Please enter username/email and password" }, { status: 400 });
     }
 
-    const cleanIdentifier = String(identifier).trim().toLowerCase().replace(/^@+/, "");
+    await connectDB();
+    const cleanIdentifier = identifier.trim().toLowerCase().replace(/^@+/, "");
 
-    // 1. Search in User collection
     const userDoc = await User.findOne({
-      $or: [
-        { username: cleanIdentifier },
-        { email: cleanIdentifier }
-      ]
+      $or: [{ username: cleanIdentifier }, { email: cleanIdentifier }]
     });
 
     if (userDoc) {
-      if (userDoc.password !== password) {
+      if (!(await verifyPassword(password, userDoc.password))) {
         return NextResponse.json({ error: "Invalid password" }, { status: 401 });
       }
 
-      return NextResponse.json({
+      const response = NextResponse.json({
         message: "Login successful",
         accountType: "user",
         username: userDoc.username,
-        user: {
-          name: userDoc.name,
-          username: userDoc.username,
-          email: userDoc.email
-        }
+        user: { name: userDoc.name, username: userDoc.username, email: userDoc.email }
       });
+      response.headers.set("Set-Cookie", createSessionCookie(userDoc.username, "user"));
+      return response;
     }
 
-    // 2. Search in Establishment collection
     const estDoc = await Establishment.findOne({
-      $or: [
-        { username: cleanIdentifier },
-        { email: cleanIdentifier }
-      ]
+      $or: [{ username: cleanIdentifier }, { email: cleanIdentifier }]
     });
 
     if (estDoc) {
-      if (estDoc.password !== password) {
+      if (!(await verifyPassword(password, estDoc.password))) {
         return NextResponse.json({ error: "Invalid password" }, { status: 401 });
       }
 
-      return NextResponse.json({
+      const response = NextResponse.json({
         message: "Login successful",
         accountType: "establishment",
         username: estDoc.username,
@@ -62,6 +54,8 @@ export async function POST(req: Request) {
           email: estDoc.email
         }
       });
+      response.headers.set("Set-Cookie", createSessionCookie(estDoc.username, "establishment"));
+      return response;
     }
 
     return NextResponse.json({ error: "Account not found with this username or email" }, { status: 404 });

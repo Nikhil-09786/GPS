@@ -70,7 +70,7 @@ export async function GET(req: Request) {
           { bio: { $regex: queryStr, $options: "i" } }
         ];
       }
-      const users = await User.find(filterUser).select("-password").sort({ createdAt: -1 }).limit(20).lean();
+      const users = await User.find(filterUser).select("-password -email").sort({ createdAt: -1 }).limit(20).lean();
       const results = users.length > 0 ? users.map((u: any) => ({ ...u, type: "user" })) : DEFAULT_GAMIFY;
       return NextResponse.json({ results });
     }
@@ -86,7 +86,7 @@ export async function GET(req: Request) {
           { bio: { $regex: queryStr, $options: "i" } }
         ];
       }
-      const users = await User.find(filterUser).select("-password").sort({ createdAt: -1 }).limit(20).lean();
+      const users = await User.find(filterUser).select("-password -email").sort({ createdAt: -1 }).limit(20).lean();
       const results = users.length > 0 ? users.map((u: any) => ({ ...u, type: "user" })) : DEFAULT_SKILLEDINN;
       return NextResponse.json({ results });
     }
@@ -121,8 +121,8 @@ export async function GET(req: Request) {
     }
 
     const [establishments, users] = await Promise.all([
-      Establishment.find(filterEst).select("-password").sort({ createdAt: -1 }).limit(20).lean(),
-      User.find(filterUser).select("-password").sort({ createdAt: -1 }).limit(20).lean()
+      Establishment.find(filterEst).select("-password -email").sort({ createdAt: -1 }).limit(20).lean(),
+      User.find(filterUser).select("-password -email").sort({ createdAt: -1 }).limit(20).lean()
     ]);
 
     const combined = [

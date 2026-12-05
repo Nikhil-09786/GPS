@@ -46,9 +46,13 @@ export default function GamifyPlayerProfilePage({ params }: { params: Promise<{ 
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('gamify_user');
-    window.location.href = '/gamify';
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    } finally {
+      localStorage.removeItem('gamify_user');
+      window.location.href = '/gamify';
+    }
   };
 
   if (loading) {

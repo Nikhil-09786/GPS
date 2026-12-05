@@ -46,9 +46,13 @@ export default function SkilledInnTalentProfilePage({ params }: { params: Promis
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('skilledinn_user');
-    window.location.href = '/skilledinn';
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    } finally {
+      localStorage.removeItem('skilledinn_user');
+      window.location.href = '/skilledinn';
+    }
   };
 
   if (loading) {
